@@ -13,6 +13,9 @@ function App() {
         Click una carta que no hayas clickeado. Repetir una reinicia el score.
       </p>
       <Scoreboard score={score} bestScore={bestScore} />
+      {cards.length > 0 && score === cards.length && (
+        <p className="win-message">¡Ganaste! Score máximo alcanzado.</p>
+      )}
       {cards.length === 0 ? (
         <p className="loading">Cargando…</p>
       ) : (

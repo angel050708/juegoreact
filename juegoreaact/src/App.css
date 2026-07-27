@@ -25,6 +25,12 @@
   color: #666;
 }
 
+.win-message {
+  font-weight: 600;
+  color: #1a7f37;
+  margin-bottom: 1rem;
+}
+
 .card-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
