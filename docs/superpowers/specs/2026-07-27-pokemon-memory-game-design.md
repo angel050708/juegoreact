@@ -38,7 +38,9 @@ src/
 ### `src/api/pokemon.js`
 
 `fetchRandomPokemonSet(count = 6)`:
-- Genera `count` ids únicos random en [1, 151].
+- Genera `count` ids únicos random en [1, 151]: baraja (Fisher-Yates) el array
+  `[1..151]` completo y toma los primeros `count` — garantiza unicidad sin
+  retries.
 - `Promise.all` de `fetch(`https://pokeapi.co/api/v2/pokemon/${id}`)`.
 - Mapea cada respuesta a `{ id, name, image }` donde `image =
   data.sprites.front_default`.
@@ -53,23 +55,34 @@ Estado:
 - `bestScore` — número, inicializado leyendo `localStorage.getItem('bestScore')`
   (0 si no existe).
 
-Funciones expuestas:
-- `shuffle(cardsArray)` — Fisher-Yates in-place sobre copia, setea `cards`.
-- `handleCardClick(id)`:
-  - Si `clickedIds.has(id)`: reset `score` a 0, reset `clickedIds` a vacío
-    (pierde la ronda).
-  - Si no: `score += 1`, agrega `id` a `clickedIds`; si `score > bestScore`,
-    actualiza `bestScore` y persiste en `localStorage.setItem('bestScore', ...)`.
-  - En ambos casos: llama `shuffle(cards)` al final (mismo comportamiento en
-    acierto o fallo, cumpliendo "reorder cada click").
+Funciones internas:
+- `shuffleArray(cardsArray)` — función PURA: Fisher-Yates sobre una copia,
+  devuelve el array barajado. No toca estado.
 
-Efecto de carga inicial: un `useEffect` en el hook (o en `App`, a decidir en
-implementación — mismo resultado) llama `fetchRandomPokemonSet(6)` al montar y
-guarda el resultado en `cards`, luego `shuffle` se invoca en cada click
-posterior (no hace falta shuffle explícito en el mount porque el orden ya viene
-random del fetch — pero para cumplir literalmente "invoca la función de reorder
-en el mount", el mount llama `shuffle(fetchedCards)` sobre el resultado antes de
-guardarlo en estado).
+Funciones expuestas:
+- `handleCardClick(id)` — usa `setState` funcional (updater callbacks) puros
+  (sin side effects dentro de los updaters), evitando stale closures:
+  - Si `clickedIds` (actual, vía `setClickedIds(prev => ...)`) incluye `id`:
+    `setScore(0)`, `setClickedIds(new Set())` (pierde la ronda).
+  - Si no: `setScore(s => s + 1)`, `setClickedIds(prev => new Set(prev).add(id))`.
+  - En ambos casos, al final: `setCards(prev => shuffleArray(prev))` (mismo
+    comportamiento en acierto o fallo, cumpliendo "reorder cada click").
+
+Init de `bestScore`: `Number(localStorage.getItem('bestScore')) || 0` —
+cubre tanto `null` (no existe) como valor string, siempre comparado/guardado
+como número.
+
+Un `useEffect` separado, con dependencia `[score]`, se encarga del side effect
+de "nuevo récord": si `score > bestScore`, hace `setBestScore(score)` y
+`localStorage.setItem('bestScore', String(score))`. Esto mantiene los updaters
+de `handleCardClick` puros y separa la lógica de click de la lógica de
+persistencia.
+
+Efecto de carga inicial: el `useEffect` vive DENTRO del hook (no en `App`),
+para que toda la lógica del juego quede encapsulada en un solo lugar. Al
+montar, llama `fetchRandomPokemonSet(6)`, aplica `shuffleArray(...)` sobre el
+resultado y guarda eso en `cards` — cumpliendo literalmente "invoca la función
+de reorder en el mount" con la misma función pura usada en cada click.
 
 ### `src/components/Card.jsx`
 
