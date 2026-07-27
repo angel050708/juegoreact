@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect } from 'react'
 import { fetchRandomPokemonSet } from '../api/pokemon'
 import { shuffleArray } from '../utils/shuffle'
 
@@ -10,7 +10,6 @@ export function useShuffledCards() {
   const [bestScore, setBestScore] = useState(
     () => Number(localStorage.getItem('bestScore')) || 0
   )
-  const { score } = round
 
   useEffect(() => {
     let cancelled = false
@@ -22,22 +21,22 @@ export function useShuffledCards() {
     }
   }, [])
 
-  useEffect(() => {
-    if (score > bestScore) {
-      setBestScore(score)
-      localStorage.setItem('bestScore', String(score))
-    }
-  }, [score, bestScore])
+  function handleCardClick(id) {
+    const alreadyClicked = round.clickedIds.has(id)
+    const nextScore = alreadyClicked ? 0 : round.score + 1
 
-  const handleCardClick = useCallback((id) => {
-    setRound((prev) => {
-      if (prev.clickedIds.has(id)) {
-        return { clickedIds: new Set(), score: 0 }
-      }
-      return { clickedIds: new Set(prev.clickedIds).add(id), score: prev.score + 1 }
-    })
+    setRound(
+      alreadyClicked
+        ? { clickedIds: new Set(), score: 0 }
+        : { clickedIds: new Set(round.clickedIds).add(id), score: nextScore }
+    )
     setCards((prev) => shuffleArray(prev))
-  }, [])
 
-  return { cards, score, bestScore, handleCardClick }
+    if (nextScore > bestScore) {
+      setBestScore(nextScore)
+      localStorage.setItem('bestScore', String(nextScore))
+    }
+  }
+
+  return { cards, score: round.score, bestScore, handleCardClick }
 }
