@@ -1,10 +1,13 @@
-import { render, screen } from '@testing-library/react'
-import App from './src/App'
+// App.test.jsx
 
-describe('App', () => {
-  it('renders headline', () => {
-    render(<App />)
+import { describe, it, expect } from "vitest";
+import { render, screen } from "@testing-library/react";
+import App from "./src/App";
 
-    expect(screen.getByText('No repitas la carta')).toBeInTheDocument()
-  })
-})
+describe("App component", () => {
+  it("renders correct heading", () => {
+    render(<App />);
+    // using regex with the i flag allows simpler case-insensitive comparison
+    expect(screen.getByRole("heading").textContent).toMatch(/no repitas la carta/i);
+  });
+});
