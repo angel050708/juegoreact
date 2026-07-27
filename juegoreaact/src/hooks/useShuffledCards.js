@@ -1,16 +1,8 @@
 import { useState, useEffect, useCallback } from 'react'
 import { fetchRandomPokemonSet } from '../api/pokemon'
+import { shuffleArray } from '../utils/shuffle'
 
 const CARD_COUNT = 6
-
-function shuffleArray(array) {
-  const copy = [...array]
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[copy[i], copy[j]] = [copy[j], copy[i]]
-  }
-  return copy
-}
 
 export function useShuffledCards() {
   const [cards, setCards] = useState([])

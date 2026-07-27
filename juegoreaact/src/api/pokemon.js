@@ -1,17 +1,10 @@
-const POKEMON_ID_RANGE = 151
+import { shuffleArray } from '../utils/shuffle'
 
-function shuffleIds(array) {
-  const copy = [...array]
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[copy[i], copy[j]] = [copy[j], copy[i]]
-  }
-  return copy
-}
+const POKEMON_ID_RANGE = 151
 
 export async function fetchRandomPokemonSet(count = 6) {
   const allIds = Array.from({ length: POKEMON_ID_RANGE }, (_, i) => i + 1)
-  const ids = shuffleIds(allIds).slice(0, count)
+  const ids = shuffleArray(allIds).slice(0, count)
 
   const responses = await Promise.all(
     ids.map((id) => fetch(`https://pokeapi.co/api/v2/pokemon/${id}`))
